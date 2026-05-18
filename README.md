@@ -6,6 +6,35 @@ A modular voice conversation pipeline that chains Speech-to-Text, LLM processing
 
 ## Architecture
 
+**Pipeline overview:**
+
+```mermaid
+flowchart LR
+    User([User's Browser])
+
+    User -->|audio chunks| WS[WebSocket<br/>api/chat/voice]
+    User -->|text message| REST[REST<br/>api/chat/text]
+
+    WS --> Orch
+    REST --> Orch[Orchestrator]
+
+    Orch --> STT[STT Provider<br/>Whisper / Mock]
+    STT -.transcript.-> Orch
+
+    Orch --> LLM[LLM Provider<br/>OpenAI / Anthropic / Ollama / Mock]
+    LLM -.response.-> Orch
+
+    Orch --> TTS[TTS Provider<br/>ElevenLabs / Mock]
+    TTS -.audio chunks.-> Orch
+
+    Orch -->|streamed audio + text| User
+
+    classDef provider fill:#f5f5f5,stroke:#666,stroke-width:1px
+    class STT,LLM,TTS provider
+```
+
+Plain-text version:
+
 ```
 ┌──────────────────────────────────────────────────────┐
 │              Streamlit Demo UI                        │
