@@ -16,7 +16,7 @@ os.environ.setdefault("TTS_PROVIDER", "mock")
 
 from voice_chatbot.config import VoiceChatConfig  # noqa: E402
 from voice_chatbot.conversation import ConversationMemory  # noqa: E402
-from voice_chatbot.llm.mock import MockLLM  # noqa: E402
+from voice_chatbot.llm.mock import MOCK_RESPONSES, MockLLM  # noqa: E402
 from voice_chatbot.pipeline import VoicePipeline  # noqa: E402
 from voice_chatbot.stt.mock import MockSTT  # noqa: E402
 from voice_chatbot.tts.mock import MockTTS  # noqa: E402
@@ -29,8 +29,18 @@ def mock_stt():
 
 
 @pytest.fixture
-def mock_replies():
-    return MockLLM()
+def reply_factory():
+    return MockLLM
+
+
+@pytest.fixture
+def canned_replies():
+    return MOCK_RESPONSES
+
+
+@pytest.fixture
+def mock_replies(reply_factory):
+    return reply_factory()
 
 
 @pytest.fixture

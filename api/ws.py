@@ -6,10 +6,7 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from voice_chatbot.config import VoiceChatConfig
 from voice_chatbot.conversation import ConversationMemory
-from voice_chatbot.llm.mock import MockLLM
 from voice_chatbot.pipeline import VoicePipeline
-from voice_chatbot.stt.mock import MockSTT
-from voice_chatbot.tts.mock import MockTTS
 
 log = logging.getLogger(__name__)
 ws_router = APIRouter()
@@ -18,10 +15,7 @@ _config = VoiceChatConfig()
 
 
 def _create_mock_pipeline() -> VoicePipeline:
-    return VoicePipeline(
-        stt=MockSTT(),
-        llm=MockLLM(),
-        tts=MockTTS(),
+    return VoicePipeline.mock(
         conversation=ConversationMemory(
             system_prompt=_config.system_prompt,
             max_turns=_config.max_conversation_turns,
@@ -68,9 +62,7 @@ async def voice_stream(ws: WebSocket):
                 transcript = await pipeline.stt.transcribe(audio_bytes, fmt)
                 await ws.send_json({"type": "transcript", "data": transcript})
 
-                pipeline.conversation.add_user_message(transcript)
-                response = await pipeline.llm.generate(pipeline.conversation.get_messages())
-                pipeline.conversation.add_assistant_message(response)
+                response = await pipeline.process_text(transcript)
                 await ws.send_json({"type": "response_text", "data": response})
 
                 audio_out = await pipeline.tts.synthesize(response)

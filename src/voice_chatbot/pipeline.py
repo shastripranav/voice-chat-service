@@ -2,9 +2,9 @@ import logging
 from collections.abc import AsyncIterator
 
 from voice_chatbot.conversation import ConversationMemory
-from voice_chatbot.llm.base import BaseLLM
-from voice_chatbot.stt.base import BaseSTT
-from voice_chatbot.tts.base import BaseTTS
+from voice_chatbot.llm import BaseLLM, MockLLM
+from voice_chatbot.stt import BaseSTT, MockSTT
+from voice_chatbot.tts import BaseTTS, MockTTS
 
 log = logging.getLogger(__name__)
 
@@ -23,6 +23,11 @@ class VoicePipeline:
         self.llm = llm
         self.tts = tts
         self.conversation = conversation
+
+    @classmethod
+    def mock(cls, conversation: ConversationMemory) -> "VoicePipeline":
+        """Build an offline pipeline with independent state for this session."""
+        return cls(MockSTT(), MockLLM(), MockTTS(), conversation)
 
     async def process_voice(self, audio_bytes: bytes, audio_format: str = "wav") -> bytes:
         """Full pipeline: audio in → audio out."""

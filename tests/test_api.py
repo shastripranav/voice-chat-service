@@ -65,3 +65,21 @@ async def test_voices_endpoint(api_client):
     assert resp.status_code == 200
     voices = resp.json()
     assert isinstance(voices, list)
+
+
+def test_stream_audio_then_text_preserves_sequence(sample_audio, canned_replies):
+    import base64
+
+    from fastapi.testclient import TestClient
+
+    with TestClient(app) as client, client.websocket_connect("/api/chat/stream") as ws:
+        ws.send_json({"type": "audio", "data": base64.b64encode(sample_audio).decode()})
+        assert ws.receive_json()["type"] == "transcript"
+        assert ws.receive_json() == {"type": "response_text", "data": canned_replies[0]}
+        chunk = ws.receive_json()
+        assert chunk["type"] == "audio_chunk"
+        assert base64.b64decode(chunk["data"]).startswith(b"RIFF")
+        assert ws.receive_json() == {"type": "done"}
+        ws.send_json({"type": "text", "data": "Next"})
+        assert ws.receive_json() == {"type": "response_text", "data": canned_replies[1]}
+        assert ws.receive_json() == {"type": "done"}

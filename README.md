@@ -39,7 +39,13 @@ Mock mode uses a fixed transcript, a rotating set of replies and silent WAV audi
 
 ## Configure the REST API
 
-To use live services, choose the provider for each stage and set the corresponding credentials in the private `.env` file in the project root. Keep optional model overrides commented out to use the [built-in defaults](src/voice_chatbot/config.py).
+After installing the package, print the full configuration template.
+
+```bash
+python -m voice_chatbot --example
+```
+
+This lists the supported service IDs, credential fields and [built-in defaults](src/voice_chatbot/config.py) without reading your credentials. To enable live services, copy the relevant settings into the private `.env` file in the project root. Replace the demo reply setting with the corresponding field from the template. The original reply setting still works and takes priority over `VOICE_REPLY_PROVIDER` in the same file. Leave model overrides commented out to use the defaults.
 
 The default transcription and reply services share one key. The alternative hosted reply service and speech synthesis each require separate keys. For local replies, start the local server and specify an installed model. You can use `mock` for any stage.
 
@@ -106,7 +112,7 @@ For text input, the server sends only `response_text` and `done`.
 
 ## Configuration
 
-The [sample environment file](.env.example) lists the exact variable names and provider options. The API also accepts these variables through the process environment. Provider-specific model and voice IDs are optional.
+The [sample environment file](.env.example) configures the local demo. The API also accepts these variables through the process environment. Provider-specific model and voice IDs are optional.
 
 | Setting | Effect |
 |---------|--------|

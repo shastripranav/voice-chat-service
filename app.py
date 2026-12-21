@@ -3,14 +3,11 @@
 import httpx
 import streamlit as st
 
+from voice_chatbot.config import KEY_LABELS, SERVICE_STAGES
+
 API_BASE = "http://localhost:8000/api"
 SERVICE_LABELS = {
-    "mock": "Mock",
-    "whisper": "Hosted transcription",
-    "openai": "Hosted service A",
-    "anthropic": "Hosted service B",
-    "ollama": "Local service",
-    "elevenlabs": "Hosted speech",
+    key: label for stage in SERVICE_STAGES.values() for key, label in stage.options.items()
 }
 
 st.set_page_config(page_title="Voice Chat", page_icon="🎙️", layout="wide")
@@ -32,27 +29,19 @@ def get_provider_config() -> dict:
     with st.sidebar:
         st.header("Provider Settings")
         st.caption("Preview only. Set credentials and active providers on the API server.")
-        st.caption("See .env.example for each service label and its configuration value.")
+        st.caption("Run `python -m voice_chatbot --example` for the full settings template.")
 
-        stt = st.selectbox(
-            "Transcription service", ["mock", "whisper"], index=0, format_func=service_label
-        )
-        replies = st.selectbox(
-            "Reply service",
-            ["mock", "openai", "anthropic", "ollama"],
-            index=0,
-            format_func=service_label,
-        )
-        tts = st.selectbox(
-            "Speech synthesis service", ["mock", "elevenlabs"], index=0, format_func=service_label
-        )
+        selection = {
+            field.removesuffix("_provider"): st.selectbox(
+                stage.selector, list(stage.options), index=0, format_func=service_label
+            )
+            for field, stage in SERVICE_STAGES.items()
+        }
 
         st.divider()
-
         st.subheader("API Keys")
-        openai_key = st.text_input("Transcription and hosted service A key", type="password")
-        anthropic_key = st.text_input("Hosted service B key", type="password")
-        elevenlabs_key = st.text_input("Speech synthesis key", type="password")
+        for key, label in KEY_LABELS.items():
+            selection[key] = st.text_input(label, type="password")
 
         st.divider()
 
@@ -61,14 +50,7 @@ def get_provider_config() -> dict:
             st.session_state.session_id = ""
             st.rerun()
 
-        return {
-            "stt": stt,
-            "llm": replies,
-            "tts": tts,
-            "openai_key": openai_key,
-            "anthropic_key": anthropic_key,
-            "elevenlabs_key": elevenlabs_key,
-        }
+        return selection
 
 
 def render_chat_history():
@@ -167,11 +149,11 @@ def main():
             health = httpx.get(f"{API_BASE}/health", timeout=3.0)
             if health.status_code == 200:
                 info = health.json()
-                st.success(
-                    f"API online · Transcription {service_label(info['stt_provider'])} · "
-                    f"Replies {service_label(info['llm_provider'])} · "
-                    f"Speech {service_label(info['tts_provider'])}"
+                status = " · ".join(
+                    f"{stage.status} {service_label(info[field])}"
+                    for field, stage in SERVICE_STAGES.items()
                 )
+                st.success(f"API online · {status}")
             else:
                 st.warning("API returned unexpected status")
         except httpx.HTTPError:
