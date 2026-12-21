@@ -42,7 +42,7 @@ def _build_llm(cfg: VoiceChatConfig) -> BaseLLM:
     if cfg.llm_provider == "ollama":
         from voice_chatbot.llm.ollama_llm import OllamaLLM
         return OllamaLLM(model=cfg.ollama_model, base_url=cfg.ollama_base_url)
-    raise ValueError(f"Unknown LLM provider: {cfg.llm_provider}")
+    raise ValueError(f"Unknown reply provider: {cfg.llm_provider}")
 
 
 def _build_tts(cfg: VoiceChatConfig) -> BaseTTS:
@@ -105,7 +105,7 @@ async def chat_voice(
     audio: UploadFile = File(...),
     session_id: str = Form(default=""),
 ):
-    """Upload audio, get audio response. Full STT → LLM → TTS pipeline."""
+    """Transcribe the uploaded audio and return a spoken reply."""
     audio_bytes = await audio.read()
     fmt = audio.filename.rsplit(".", 1)[-1] if audio.filename and "." in audio.filename else "wav"
 
@@ -123,7 +123,7 @@ async def chat_voice(
 
 @router.get("/voices")
 async def list_voices():
-    """List available TTS voices (only works with ElevenLabs provider)."""
+    """List the available voices or return the mock voice when no key is configured."""
     if _config.tts_provider != "elevenlabs" or not _config.elevenlabs_api_key:
         return [{"voice_id": "mock", "name": "Mock Voice", "preview_url": None}]
 

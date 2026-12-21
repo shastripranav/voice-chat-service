@@ -13,7 +13,7 @@ MOCK_RESPONSES = [
 
 
 class MockLLM(BaseLLM):
-    """Mock LLM that cycles through canned responses. No API key needed."""
+    """Cycle through canned replies without an API key."""
 
     def __init__(self, responses: list[str] | None = None):
         self._responses = responses or MOCK_RESPONSES

@@ -27,10 +27,10 @@ def test_trim_to_max_turns():
 
     for i in range(5):
         conv.add_user_message(f"user msg {i}")
-        conv.add_assistant_message(f"assistant msg {i}")
+        conv.add_assistant_message(f"reply {i}")
 
     msgs = conv.get_messages()
-    # max_turns=2 means 4 messages max (2 user + 2 assistant)
+    # max_turns=2 means 4 messages max (2 user messages and 2 replies)
     assert len(msgs) == 4
     # should keep the most recent messages
     assert msgs[0]["content"] == "user msg 3"

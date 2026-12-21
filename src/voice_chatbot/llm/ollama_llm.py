@@ -7,7 +7,7 @@ from voice_chatbot.llm.base import BaseLLM
 
 
 class OllamaLLM(BaseLLM):
-    """Local Ollama LLM provider — no cloud API key required."""
+    """Generate replies through a local chat service."""
 
     def __init__(self, model: str = "llama3.1", base_url: str = "http://localhost:11434"):
         self._model = model

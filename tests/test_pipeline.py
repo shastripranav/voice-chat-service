@@ -18,7 +18,7 @@ async def test_pipeline_maintains_conversation(pipeline):
     await pipeline.process_text("How are you?")
 
     msgs = pipeline.conversation.get_messages()
-    # system + 2 user + 2 assistant = 5
+    # One system prompt, two messages and two replies
     assert len(msgs) == 5
     assert msgs[0]["role"] == "system"
     assert msgs[1]["role"] == "user"

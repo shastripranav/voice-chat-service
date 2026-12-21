@@ -11,9 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Pluggable provider architecture: STT, LLM, and TTS each accept multiple backends behind a common interface
+- Independent provider interfaces for speech recognition, reply generation and speech synthesis
 - Mock providers for all three stages — enables full-pipeline local dev without any API keys
-- Real provider adapters: Whisper (STT); OpenAI, Anthropic, and Ollama (LLM); ElevenLabs (TTS)
+- Hosted speech recognition and synthesis adapters, plus two hosted reply services and one local option
 - WebSocket streaming API (`/api/chat/stream`) for real-time voice interactions
 - REST API with text chat (`/api/chat/text`), voice chat (`/api/chat/voice`), voice listing, and health endpoints
 - Pydantic-validated configuration loaded from environment variables (via `pydantic-settings`)

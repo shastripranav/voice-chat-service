@@ -10,7 +10,7 @@ log = logging.getLogger(__name__)
 
 
 class VoicePipeline:
-    """Orchestrates the full STT → LLM → TTS voice conversation pipeline."""
+    """Coordinate speech recognition, reply generation and speech synthesis."""
 
     def __init__(
         self,
@@ -49,7 +49,7 @@ class VoicePipeline:
         return await self.process_text(text)
 
     async def process_text_stream(self, text: str) -> AsyncIterator[str]:
-        """Stream LLM response tokens for a text input."""
+        """Stream a reply to a text message."""
         self.conversation.add_user_message(text)
         full_response = []
         async for token in self.llm.generate_stream(self.conversation.get_messages()):

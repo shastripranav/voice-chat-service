@@ -10,7 +10,7 @@ log = logging.getLogger(__name__)
 
 
 class AnthropicLLM(BaseLLM):
-    """Anthropic Claude messages API provider."""
+    """Generate replies through the messages endpoint."""
 
     def __init__(self, api_key: str, model: str = "claude-3-haiku-20240307"):
         self._model = model
@@ -25,7 +25,7 @@ class AnthropicLLM(BaseLLM):
         )
 
     def _split_messages(self, messages: list[dict]) -> tuple[str, list[dict]]:
-        # Anthropic separates system prompt from messages, unlike OpenAI
+        # The messages endpoint expects the system prompt in a separate field.
         system = ""
         chat_msgs = []
         for msg in messages:
@@ -50,9 +50,9 @@ class AnthropicLLM(BaseLLM):
             resp.raise_for_status()
             return resp.json()["content"][0]["text"]
         except httpx.HTTPStatusError as exc:
-            log.error("Anthropic API error: %s", exc.response.text)
+            log.error("Messages API error: %s", exc.response.text)
             raise RuntimeError(
-                f"Anthropic generation failed: {exc.response.status_code}"
+                f"Message generation failed: {exc.response.status_code}"
             ) from exc
 
     async def generate_stream(self, messages: list[dict]) -> AsyncIterator[str]:

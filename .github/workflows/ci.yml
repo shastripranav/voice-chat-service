@@ -30,8 +30,4 @@ jobs:
         run: ruff check src/ api/ tests/
 
       - name: Run tests
-        env:
-          STT_PROVIDER: mock
-          LLM_PROVIDER: mock
-          TTS_PROVIDER: mock
         run: pytest --tb=short -q

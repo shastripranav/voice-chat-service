@@ -22,4 +22,4 @@ async def test_mock_stt_with_real_wav():
     assert len(result) > 0
 
 
-# TODO: add integration tests for WhisperSTT with a test API key
+# TODO: add integration tests for hosted transcription with a test API key

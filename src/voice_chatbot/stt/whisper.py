@@ -8,7 +8,7 @@ log = logging.getLogger(__name__)
 
 
 class WhisperSTT(BaseSTT):
-    """OpenAI Whisper API implementation for speech-to-text."""
+    """Transcribe audio through the transcription endpoint."""
 
     def __init__(self, api_key: str, model: str = "whisper-1"):
         self._model = model
@@ -28,8 +28,8 @@ class WhisperSTT(BaseSTT):
             resp.raise_for_status()
             return resp.json()["text"]
         except httpx.HTTPStatusError as exc:
-            log.error("Whisper API error: %s", exc.response.text)
-            raise RuntimeError(f"Whisper transcription failed: {exc.response.status_code}") from exc
+            log.error("Transcription API error: %s", exc.response.text)
+            raise RuntimeError(f"Transcription failed: {exc.response.status_code}") from exc
 
     async def close(self):
         await self._client.aclose()

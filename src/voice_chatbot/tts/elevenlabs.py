@@ -9,7 +9,7 @@ log = logging.getLogger(__name__)
 
 
 class ElevenLabsTTS(BaseTTS):
-    """ElevenLabs text-to-speech provider."""
+    """Convert text to speech using a selectable voice."""
 
     def __init__(
         self,
@@ -40,8 +40,8 @@ class ElevenLabsTTS(BaseTTS):
             resp.raise_for_status()
             return resp.content
         except httpx.HTTPStatusError as exc:
-            log.error("ElevenLabs API error: %s", exc.response.text)
-            raise RuntimeError(f"ElevenLabs synthesis failed: {exc.response.status_code}") from exc
+            log.error("Speech synthesis API error: %s", exc.response.text)
+            raise RuntimeError(f"Speech synthesis failed: {exc.response.status_code}") from exc
 
     async def synthesize_stream(self, text: str) -> AsyncIterator[bytes]:
         payload = {
@@ -60,7 +60,7 @@ class ElevenLabsTTS(BaseTTS):
                 yield chunk
 
     async def get_voices(self) -> list[dict]:
-        """Fetch available voices from ElevenLabs."""
+        """Fetch voices available to the configured account."""
         resp = await self._client.get("/voices")
         resp.raise_for_status()
         voices = resp.json().get("voices", [])

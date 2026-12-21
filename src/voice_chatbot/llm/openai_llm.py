@@ -10,7 +10,7 @@ log = logging.getLogger(__name__)
 
 
 class OpenAILLM(BaseLLM):
-    """OpenAI GPT chat completion provider."""
+    """Generate replies through the chat completions endpoint."""
 
     def __init__(self, api_key: str, model: str = "gpt-4o-mini"):
         self._model = model
@@ -30,8 +30,8 @@ class OpenAILLM(BaseLLM):
             resp.raise_for_status()
             return resp.json()["choices"][0]["message"]["content"]
         except httpx.HTTPStatusError as exc:
-            log.error("OpenAI API error: %s", exc.response.text)
-            raise RuntimeError(f"OpenAI generation failed: {exc.response.status_code}") from exc
+            log.error("Chat completions API error: %s", exc.response.text)
+            raise RuntimeError(f"Chat completion failed: {exc.response.status_code}") from exc
 
     async def generate_stream(self, messages: list[dict]) -> AsyncIterator[str]:
         payload = {"model": self._model, "messages": messages, "stream": True}

@@ -1,101 +1,49 @@
-# Voice AI Chatbot Starter Kit
+# Voice Chat Starter Kit
 
-[![CI](https://github.com/shastripranav/voice-ai-chatbot/actions/workflows/ci.yml/badge.svg)](https://github.com/shastripranav/voice-ai-chatbot/actions/workflows/ci.yml)
+[CI workflow](.github/workflows/ci.yml)
 
-A modular voice conversation pipeline that chains Speech-to-Text, LLM processing, and Text-to-Speech into an end-to-end voice AI experience. Each component (STT, LLM, TTS) can be swapped independently via configuration.
+Send a text message or upload a recording. The REST API transcribes audio, generates a reply and converts the reply to speech. You can configure each stage independently or try the complete flow with local mocks.
 
 ## Architecture
 
-**Pipeline overview:**
-
 ```mermaid
 flowchart LR
-    User([User's Browser])
-
-    User -->|audio chunks| WS[WebSocket<br/>api/chat/voice]
-    User -->|text message| REST[REST<br/>api/chat/text]
-
-    WS --> Orch
-    REST --> Orch[Orchestrator]
-
-    Orch --> STT[STT Provider<br/>Whisper / Mock]
-    STT -.transcript.-> Orch
-
-    Orch --> LLM[LLM Provider<br/>OpenAI / Anthropic / Ollama / Mock]
-    LLM -.response.-> Orch
-
-    Orch --> TTS[TTS Provider<br/>ElevenLabs / Mock]
-    TTS -.audio chunks.-> Orch
-
-    Orch -->|streamed audio + text| User
-
-    classDef provider fill:#f5f5f5,stroke:#666,stroke-width:1px
-    class STT,LLM,TTS provider
-```
-
-Plain-text version:
-
-```
-┌──────────────────────────────────────────────────────┐
-│              Streamlit Demo UI                        │
-│  [Record Button] → [Conversation] → [Audio Playback] │
-└──────────────────┬───────────────────────────────────┘
-                   │ Audio (wav/webm)
-                   ▼
-┌──────────────────────────────────────────────────────┐
-│              FastAPI Backend                          │
-│                                                      │
-│  POST /api/chat/voice    ← upload audio, get audio   │
-│  POST /api/chat/text     ← send text, get text       │
-│  WS   /api/chat/stream   ← streaming voice chat      │
-│  GET  /api/voices         ← list available TTS voices │
-│  GET  /api/health         ← health check             │
-└──────────────────┬───────────────────────────────────┘
-                   │
-        ┌──────────┼──────────┐
-        ▼          ▼          ▼
-┌──────────┐ ┌──────────┐ ┌──────────┐
-│   STT    │ │   LLM    │ │   TTS    │
-│ Provider │ │ Provider │ │ Provider │
-│          │ │          │ │          │
-│ • Whisper│ │ • OpenAI │ │ • Eleven │
-│ • Mock   │ │ • Claude │ │   Labs   │
-│          │ │ • Ollama │ │ • Mock   │
-│          │ │ • Mock   │ │          │
-└──────────┘ └──────────┘ └──────────┘
+    Client[Browser or API client]
+    Client -->|POST /api/chat/voice| Speech[Transcribe audio]
+    Speech -->|Transcript| Replies[Generate a reply]
+    Client -->|POST /api/chat/text| Replies
+    Replies -->|Text reply| Client
+    Replies -->|Voice request| Audio[Synthesize speech]
+    Audio -->|Audio| Client
+    Client -->|WS /api/chat/stream| Demo[Mock stream]
+    Demo -->|Events| Client
 ```
 
 ## Quick Start
 
+From the project root, install the package. For a demo without keys, use the [sample settings](.env.example). If you already have a local environment file, set all three provider options to `mock` for this demo. Check for exported provider variables that override the file.
+
 ```bash
-# Clone and install
-cd voice-ai-chatbot
 pip install -e ".[dev]"
-
-# Copy env file and add your API keys (optional — mocks work without keys)
-cp .env.example .env
-
-# Start the API server
+cp -n .env.example .env
 uvicorn api.main:app --reload
+```
 
-# In another terminal, launch the Streamlit demo
+In another terminal, start the demo.
+
+```bash
 streamlit run app.py
 ```
 
-### Run with Mock Providers (No API Keys)
+Mock mode uses a fixed transcript, a rotating set of replies and silent WAV audio. It requires no API keys.
 
-```bash
-STT_PROVIDER=mock LLM_PROVIDER=mock TTS_PROVIDER=mock uvicorn api.main:app --reload
-```
+## Configure the REST API
 
-## API Key Setup
+To use live services, choose the provider for each stage and set the corresponding credentials in the private `.env` file in the project root. Keep optional model overrides commented out to use the [built-in defaults](src/voice_chatbot/config.py).
 
-| Provider | Env Variable | Get a Key |
-|----------|-------------|-----------|
-| OpenAI (Whisper + GPT) | `OPENAI_API_KEY` | [platform.openai.com](https://platform.openai.com/api-keys) |
-| Anthropic (Claude) | `ANTHROPIC_API_KEY` | [console.anthropic.com](https://console.anthropic.com/) |
-| ElevenLabs (TTS) | `ELEVENLABS_API_KEY` | [elevenlabs.io](https://elevenlabs.io/) |
-| Ollama (local) | — | [ollama.com](https://ollama.com/) (no key needed) |
+The default transcription and reply services share one key. The alternative hosted reply service and speech synthesis each require separate keys. For local replies, start the local server and specify an installed model. You can use `mock` for any stage.
+
+Restart the server with `uvicorn api.main:app --reload` after changing settings. The demo sidebar previews selections. The server reads its own configuration at startup.
 
 ## API Reference
 
@@ -109,14 +57,15 @@ curl -X POST http://localhost:8000/api/chat/text \
   -d '{"message": "Hello, how are you?"}'
 ```
 
-Response:
+An example response follows.
+
 ```json
 {"response": "I'm doing well, thanks for asking!", "session_id": "abc123..."}
 ```
 
 ### POST `/api/chat/voice`
 
-Upload audio and receive an audio response (full STT → LLM → TTS pipeline).
+Upload a recording and receive a spoken reply.
 
 ```bash
 curl -X POST http://localhost:8000/api/chat/voice \
@@ -127,7 +76,7 @@ curl -X POST http://localhost:8000/api/chat/voice \
 
 ### GET `/api/voices`
 
-List available TTS voices (ElevenLabs provider only).
+List voices from the configured speech service. Without an active speech service and key, the API lists the mock voice.
 
 ### GET `/api/health`
 
@@ -135,39 +84,34 @@ Returns provider status and configuration.
 
 ### WS `/api/chat/stream`
 
-WebSocket endpoint for streaming voice conversation. Protocol:
+This endpoint uses mock providers. Each example line represents a separate message.
 
-```json
-// Client sends:
+The client can send text or audio.
+
+```jsonl
 {"type": "text", "data": "Hello"}
 {"type": "audio", "data": "<base64>", "format": "wav"}
+```
 
-// Server responds:
+For audio input, the server sends these events in order.
+
+```jsonl
 {"type": "transcript", "data": "..."}
 {"type": "response_text", "data": "..."}
 {"type": "audio_chunk", "data": "<base64>"}
 {"type": "done"}
 ```
 
+For text input, the server sends only `response_text` and `done`.
+
 ## Configuration
 
-All settings are configured via environment variables or a `.env` file.
+The [sample environment file](.env.example) lists the exact variable names and provider options. The API also accepts these variables through the process environment. Provider-specific model and voice IDs are optional.
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `STT_PROVIDER` | `whisper` | STT provider: `whisper`, `mock` |
-| `LLM_PROVIDER` | `openai` | LLM provider: `openai`, `anthropic`, `ollama`, `mock` |
-| `TTS_PROVIDER` | `elevenlabs` | TTS provider: `elevenlabs`, `mock` |
-| `OPENAI_API_KEY` | — | OpenAI API key (for Whisper + GPT) |
-| `ANTHROPIC_API_KEY` | — | Anthropic API key (for Claude) |
-| `ELEVENLABS_API_KEY` | — | ElevenLabs API key |
-| `OPENAI_MODEL` | `gpt-4o-mini` | OpenAI model to use |
-| `ANTHROPIC_MODEL` | `claude-3-haiku-20240307` | Anthropic model |
-| `OLLAMA_MODEL` | `llama3.1` | Ollama model |
-| `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama server URL |
-| `ELEVENLABS_VOICE_ID` | `21m00Tcm4TlvDq8ikWAM` | ElevenLabs voice (Rachel) |
-| `SYSTEM_PROMPT` | `You are a helpful AI assistant...` | System prompt for the LLM |
-| `MAX_CONVERSATION_TURNS` | `20` | Max turns before trimming history |
+| Setting | Effect |
+|---------|--------|
+| `SYSTEM_PROMPT` | Sets the initial instructions for each conversation |
+| `MAX_CONVERSATION_TURNS` | Retains up to 20 turns by default |
 
 ## Development
 
@@ -190,34 +134,12 @@ ruff check --fix src/ api/ tests/
 
 ## Project Structure
 
-```
-src/voice_chatbot/
-├── pipeline.py          # Main voice conversation pipeline orchestrator
-├── conversation.py      # Conversation memory management
-├── config.py            # Configuration (pydantic-settings)
-├── utils.py             # Audio format helpers
-├── stt/                 # Speech-to-Text providers
-│   ├── base.py          #   Abstract interface
-│   ├── whisper.py       #   OpenAI Whisper
-│   └── mock.py          #   Mock (testing)
-├── llm/                 # LLM providers
-│   ├── base.py          #   Abstract interface
-│   ├── openai_llm.py    #   OpenAI GPT
-│   ├── anthropic_llm.py #   Anthropic Claude
-│   ├── ollama_llm.py    #   Local Ollama
-│   └── mock.py          #   Mock (testing)
-└── tts/                 # Text-to-Speech providers
-    ├── base.py          #   Abstract interface
-    ├── elevenlabs.py    #   ElevenLabs
-    └── mock.py          #   Mock (testing)
-
-api/                     # FastAPI backend
-├── main.py              #   App setup + middleware
-├── routes.py            #   REST endpoints
-└── ws.py                #   WebSocket streaming
-
-app.py                   # Streamlit demo UI
-```
+- [Pipeline](src/voice_chatbot/pipeline.py) runs transcription, reply generation and speech synthesis.
+- [Conversation history](src/voice_chatbot/conversation.py) stores a limited number of turns per session.
+- [Provider adapters](src/voice_chatbot/) implement each stage and supply mocks for local tests.
+- [REST routes](api/routes.py) handle chat, voice discovery and health checks.
+- [WebSocket routes](api/ws.py) run the streaming demo.
+- [Streamlit app](app.py) displays the conversation and plays audio.
 
 ## License
 

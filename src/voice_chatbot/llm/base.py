@@ -3,7 +3,7 @@ from collections.abc import AsyncIterator
 
 
 class BaseLLM(ABC):
-    """Abstract interface for LLM providers."""
+    """Interface for services that generate replies."""
 
     @abstractmethod
     async def generate(self, messages: list[dict]) -> str:

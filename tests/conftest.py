@@ -29,7 +29,7 @@ def mock_stt():
 
 
 @pytest.fixture
-def mock_llm():
+def mock_replies():
     return MockLLM()
 
 
@@ -40,12 +40,12 @@ def mock_tts():
 
 @pytest.fixture
 def conversation():
-    return ConversationMemory(system_prompt="You are a test assistant.", max_turns=5)
+    return ConversationMemory(system_prompt="Give short test replies.", max_turns=5)
 
 
 @pytest.fixture
-def pipeline(mock_stt, mock_llm, mock_tts, conversation):
-    return VoicePipeline(stt=mock_stt, llm=mock_llm, tts=mock_tts, conversation=conversation)
+def pipeline(mock_stt, mock_replies, mock_tts, conversation):
+    return VoicePipeline(stt=mock_stt, llm=mock_replies, tts=mock_tts, conversation=conversation)
 
 
 @pytest.fixture

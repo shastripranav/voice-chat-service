@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "voice-ai-chatbot"
 version = "0.1.0"
-description = "Voice AI chatbot starter kit — chains Whisper STT, LLM processing, and ElevenLabs TTS into a modular conversation pipeline"
+description = "Voice chat starter kit with configurable speech recognition, conversational replies and speech synthesis"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"

@@ -14,8 +14,8 @@ logging.basicConfig(
 )
 
 app = FastAPI(
-    title="Voice AI Chatbot",
-    description="Voice conversation pipeline: STT → LLM → TTS",
+    title="Voice Chat",
+    description="Transcribe recordings and return text or spoken replies.",
     version="0.1.0",
 )
 
